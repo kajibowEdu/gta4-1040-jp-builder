@@ -1,0 +1,14 @@
+# 1.0.4.0 keys whose Japanese text is taken, at build time, from another key of
+# the user's own official CE japanese.gxt (same meaning, different key).
+# No game text is stored here, only key references.
+# columns: table<TAB>key<TAB>ce_table<TAB>ce_key
+MAIN	15D0FB3D	MAIN	ED97DF2C
+MAIN	6E1A4D23	MAIN	BFD183A0
+MAIN	6B7F24D6	MAIN	66DB38E8
+MAIN	1906D224	ROMAN4	5E1920B6
+MAIN	24DEB4A1	MAIN	E717FDAD
+MAIN	84030FE4	MAIN	01166164
+BC1AUD	3C73E265	B1AUD	1467F01D
+MI1AUD	7614FC8D	FCDDAU	2A37E2B5
+R1AUD	69EEFDA7	DM1AUD	EAD904D8
+R4AUD	1CAAC3A9	BR3AUD	85332295

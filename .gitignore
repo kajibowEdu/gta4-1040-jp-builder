@@ -1,0 +1,15 @@
+dist/
+bin/
+asi/build/
+__pycache__/
+*.pyc
+*.obj
+*.lib
+*.exp
+*.log
+_jp1040_backup/
+# never commit game data
+*.gxt
+*.wtd
+*.rpf
+*.img

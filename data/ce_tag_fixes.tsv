@@ -1,0 +1,8 @@
+# Tag-only fixes applied to the user's own CE japanese.gxt text at build time,
+# so that input/format tags match what the 1.0.4.0 English text expects.
+# Only ASCII markup is stored here, no game text.
+# columns: table<TAB>key<TAB>find<TAB>replace
+MAIN	FC9771FB	~PAD_DPAD_UP~	~INPUT_PHONE_TAKE_OUT~
+MAIN	93930840	~CANCEL~	~INPUT_FRONTEND_PAUSE~
+POOL	50AC3076	~ACCEPT~	~INPUT_FRONTEND_ACCEPT~
+JIMMY1	C6E7EA30	~b~a~s~	~s~~b~~a~~s~
