@@ -6,8 +6,10 @@ Steam 版 **Grand Theft Auto IV: The Complete Edition**（以下 CE）の**公�
 このリポジトリと配布 ZIP には、ゲームのファイル（`.gxt` / `.wtd` / `.rpf` / `.img` など）や他の有志訳は**一切入っていません**。
 日本語の文章とフォントは、ビルダーを実行したときにあなたの CE フォルダから読み込みます。
 
-- [人間向けクイックスタート](#クイックスタート)
+- [クイックスタート](#クイックスタート)
 - [AI エージェント向けクイックスタート](#ai-エージェント向けクイックスタート) → 詳細は [AGENT_GUIDE.md](AGENT_GUIDE.md)
+
+> このリポジトリ（ビルダー・ASI プラグイン・ドキュメント・データ）は、Anthropic の **Claude Opus 5.5** を用いて作成しました。
 
 ## 特徴
 
@@ -75,7 +77,7 @@ Steam や Rockstar Games Launcher の整合性チェック・自動更新によ�
 ## クイックスタート
 
 0. 上の「インストール先の注意」と「1.0.4.0 の用意」に従って、CE と 1.0.4.0 のフォルダを用意します。
-1. [Releases](../../releases) から `gta4-1040-jp-builder-v1.0.2.zip` をダウンロードして、好きな場所に展開します。
+1. [Releases](../../releases) から `gta4-1040-jp-builder-v1.0.3.zip` をダウンロードして、好きな場所に展開します。
 2. `build_jp_pack.bat` をダブルクリックします。
 3. Steam CE が自動で見つかります。続けて **1.0.4.0 のゲームフォルダ**（`GTAIV.exe` があるフォルダ）を入力します。
 4. `dist\GTAIV-1040-JP\` にパックが生成されます。「今すぐ適用しますか?」に `y` と答えると、バックアップを取ってから 1.0.4.0 フォルダへ入れます。
@@ -174,6 +176,10 @@ copy asi\build\GTAIV_1040_JapaneseFont.asi bin\
 - `data\translations.tsv` … このプロジェクトで書いた訳 / `data\ce_aliases.tsv` … CE の別キーの訳を使う対応表 / `data\ce_tag_fixes.tsv` … タグだけの修正
 - `tools\verify_pack.py` … 生成した GXT の構造・エンコード・グリフ・タグの検査
 - `tools\cleanroom_audit.py` … リポジトリ・Git 履歴・ZIP にゲームデータ等が混入していないかの検査
+
+## クレジット
+
+- 作成: kajibowEdu（Anthropic の **Claude Opus 5.5** を用いて作成）
 
 ## 権利・免責
 
