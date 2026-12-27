@@ -12,7 +12,9 @@
 4. **ASI Loader を追加しない。** 1.0.4.0 環境には通常すでに入っています（`xlive.dll` / `dinput8.dll` など）。別の Loader を重ねて入れない。`GTAIV_1040_JapaneseFont.asi` を `scripts\` や `plugins\` にもコピーしない（二重読み込みになります。ビルダーは検出すると止まります）。
 5. **生成物を配布しない。** `dist\` の中身はゲームのデータを含みます。アップロード・コミット・共有をしない。
 6. **`Program Files` / `Program Files (x86)` の下には書き込まない。** CE や 1.0.4.0 のフォルダがそこにある場合は作業を止め、`C:\Games\...` や `C:\SteamLibrary\...` など別の場所へのインストール（Steam は「設定 > ストレージ」でライブラリを追加して移動）を利用者に案内する。CE を読むだけならそのままでもかまいません。
-7. `GTAIV.exe` や `common\data\fonts.dat`、セーブデータ、レジストリは変更しない（ビルダーも触りません）。
+7. **Microsoft Defender（セキュリティ全体）をオフにしない。** `.asi` / ASI Loader / 1.0.4.0 の `GTAIV.exe` が誤検知で隔離された場合も、除外に登録するのは **1.0.4.0 のゲームフォルダだけ**。除外の登録（管理者権限の操作）は利用者に依頼するか、利用者の明示的な許可を得てから `Add-MpPreference -ExclusionPath "<1.0.4.0フォルダ>"` を使う。隔離済みなら「Windows セキュリティ > ウイルスと脅威の防止 > 保護の履歴」からの復元を案内する。
+8. **ゲームを Steam / RGL から起動しない・起動させない。** 1.0.4.0 にした後は `<1.0.4.0フォルダ>\GTAIV.exe` を直接起動する（`steam://` URL や Steam のショートカットは使わない）。Steam / RGL の整合性チェックや自動更新で CE に巻き戻る・壊れるおそれがあります。
+9. `GTAIV.exe` や `common\data\fonts.dat`、セーブデータ、レジストリは変更しない（ビルダーも触りません）。
 
 ## 1. 準備
 
@@ -20,7 +22,7 @@
 python --version            # 3.9 以上。無ければ py -3 --version を試す
 ```
 
-Release の ZIP（`gta4-1040-jp-builder-v1.0.1.zip`）を展開したフォルダで作業します。
+Release の ZIP（`gta4-1040-jp-builder-v1.0.2.zip`）を展開したフォルダで作業します。
 リポジトリを clone した場合は `bin\GTAIV_1040_JapaneseFont.asi` がないので、Release の ZIP から `bin\` を取るか、
 `asi\build_asi.bat` でビルドして `bin\` にコピーします（Visual Studio Build Tools が必要）。
 
@@ -95,7 +97,7 @@ python build_jp_pack.py status --game "<1.0.4.0フォルダ>"
 
 ### 4-2. ゲーム起動後の確認
 
-利用者にゲームを一度起動してメインメニューまで進んでもらい、終了後に再度 `status` を実行します。
+利用者に **1.0.4.0 フォルダの `GTAIV.exe` を直接**（Steam 経由ではなく）起動してメインメニューまで進んでもらい、終了後に再度 `status` を実行します。
 ASI は起動時に `<1.0.4.0フォルダ>\jp_font_1040.log` を書きます。`status` は次の 3 行を確認します。
 
 | ログの文字列 | 意味 |
@@ -104,7 +106,8 @@ ASI は起動時に `<1.0.4.0フォルダ>\jp_font_1040.log` を書きます。`
 | `Captured font4 texture` | 日本語フォント（font4）を読み込めた |
 | `First JP glyph drawn!` | 日本語の文字を実際に描画した |
 
-`Signature mismatch` がある場合は `GTAIV.exe` が 1.0.4.0 ではありません。ログ自体が無い場合は ASI Loader が `.asi` を読んでいません。
+`Signature mismatch` がある場合は `GTAIV.exe` が 1.0.4.0 ではありません（Steam 経由の起動で巻き戻った可能性）。ログ自体が無い場合は ASI Loader が `.asi` を読んでいません。
+`.asi` / `xlive.dll` などが消えていれば Microsoft Defender の隔離を疑い、保護の履歴からの復元と、1.0.4.0 フォルダだけの除外登録を利用者に案内します（安全ルール 7）。
 メインメニューが「スタート / オプション / ガイド / 終了」の日本語で表示されれば成功です。
 
 ## 5. ロールバック（元に戻す）
@@ -133,5 +136,6 @@ python build_jp_pack.py restore --game "<1.0.4.0フォルダ>"
 https://github.com/kajibowEdu/gta4-1040-jp-builder の AGENT_GUIDE.md を読み、その手順と安全ルールに従って、
 私の GTA IV 1.0.4.0 フォルダ「D:\Games\GTAIV-1040」に日本語化パックを生成・適用してください。
 Steam 版 GTA IV CE のフォルダは読み取りのみで、変更しないこと。--force は使わないこと。
+Microsoft Defender はオフにせず、必要なら 1.0.4.0 フォルダだけの除外を私に確認してから行うこと。ゲームは Steam ではなく GTAIV.exe から直接起動すること。
 最後に verify_pack.py と status の結果、元に戻すコマンドを報告してください。
 ```

@@ -28,7 +28,7 @@ sys.path.insert(0, str(HERE))
 
 from jp1040 import convert, gxt, install, steam, wtd  # noqa: E402
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 ASI_NAME = "GTAIV_1040_JapaneseFont.asi"
 PACK_NAME = "GTAIV-1040-JP"
 
@@ -150,7 +150,7 @@ def cmd_apply(a, pack=None, ce=None):
     pack = pack or (Path(a.pack) if a.pack else HERE / "dist" / PACK_NAME)
     steam_dirs = [ce] if ce else steam.find_steam_ce()
     install.apply(game, pack, force=a.force, steam_dirs=steam_dirs, log=log)
-    log("\n適用しました。ゲームを起動して日本語表示を確認してください。")
+    log("\n適用しました。" + str(game / "GTAIV.exe") + " を直接起動して (Steam からは起動しない) 日本語表示を確認してください。")
     log("元に戻すとき: build_jp_pack.bat restore --game \"" + str(game) + "\"")
 
 
@@ -195,6 +195,8 @@ PACK_README = """GTA IV 1.0.4.0 日本語化パック (gta4-1040-jp-builder で�
 (build_jp_pack.bat apply を使うと自動でバックアップを取ってから入れます)
 
 前提: GTAIV.exe 1.0.4.0 と ASI Loader が入っていること。
+起動は 1.0.4.0 フォルダの GTAIV.exe から直接行ってください (Steam からは起動しない)。
+Defender に隔離された場合は、1.0.4.0 フォルダだけを除外に登録して保護の履歴から復元してください。
 字幕は「オプション > Display > 字幕」で ON にしてください。
 """
 
