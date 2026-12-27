@@ -21,15 +21,40 @@ Steam 版 **Grand Theft Auto IV: The Complete Edition**（以下 CE）の**公�
 
 | 必要なもの | 説明 |
 |---|---|
-| Steam 版 GTA IV: The Complete Edition | 正規に購入・インストール済みであること。ここから日本語データを読み込みます（読み取りのみ）。 |
-| 1.0.4.0 にダウングレードした GTA IV | CE とは**別のフォルダ**。`GTAIV.exe` が 1.0.4.0（SHA-256 `9b97e454…409873`）で、英語の `common\text\american.gxt` がそのまま残っていること。 |
+| Steam 版 GTA IV: The Complete Edition | 正規に購入・インストール済みであること。ここから日本語データを読み込みます（読み取りのみ）。**`Program Files` / `Program Files (x86)` 以外の場所にインストールしてください**（下の「インストール先の注意」）。 |
+| 1.0.4.0 にダウングレードした GTA IV | CE とは**別のフォルダ**に、[GTA IV Downgrader](https://gtaforums.com/topic/976691-gta-iv-downgrader/) の **Version 1.7** で作ったもの（下の「1.0.4.0 の用意」）。`GTAIV.exe` が 1.0.4.0（SHA-256 `9b97e454…409873`）で、英語の `common\text\american.gxt` がそのまま残っていること。 |
 | ASI Loader | 1.0.4.0 環境で `.asi` を読み込めること（ダウングレーダーに含まれる `xlive.dll` / `dinput8.dll` 等）。 |
 | Python 3.9 以上 | <https://www.python.org/> から。インストール時に「Add python.exe to PATH」にチェック。 |
 | Windows 10 / 11 | |
 
+### インストール先の注意（Steam / Rockstar Games Launcher）
+
+Steam や Rockstar Games Launcher（RGL）で GTA IV をダウンロード・インストールするときは、
+**`C:\Program Files\` と `C:\Program Files (x86)\` の下を避けて**ください。
+これらのフォルダは Windows の保護対象で、ダウングレーダーや ASI Loader、このビルダーのバックアップ作成が
+権限エラーで失敗したり、ファイルが別の場所（VirtualStore）に書き込まれたりすることがあります。
+
+- 例: `C:\Games\Steam`、`C:\SteamLibrary`、`D:\SteamLibrary`、`C:\Games\Rockstar Games` など
+- Steam 本体が `Program Files (x86)` にある場合は、Steam の「設定 > ストレージ」で別のライブラリフォルダ（例 `C:\SteamLibrary`）を追加し、GTA IV をそこへインストール（または移動）します。
+- 1.0.4.0 にダウングレードしたコピーも `Program Files` 以外（例 `C:\Games\GTAIV-1040`）に置いてください。
+- CE の自動検出は Steam のライブラリ設定（`libraryfolders.vdf`）を読むので、どのライブラリフォルダに入れても見つかります。見つからない場合は `--steam` で指定します。
+
+### 1.0.4.0 の用意（GTA IV Downgrader 1.7）
+
+1.0.4.0 へのダウングレードには、gtaforums の [GTA IV Downgrader](https://gtaforums.com/topic/976691-gta-iv-downgrader/) のページにある
+**旧版の GTA IV Downgrader Version 1.7（1.6 GB）**を使います。
+
+1. 上のページを開き、**「THIS IS THE OLD VERSION OF THE IV DOWNGRADER!」と書かれた折りたたみ部分**を開きます。
+2. その中の **「GTA IV Downgrader Version 1.7 (1.6 GB)」** をダウンロードします（ページ先頭の新しい版ではありません）。
+3. ダウングレーダーの説明に従い、Steam CE をコピーした**別のフォルダ**（`Program Files` 以外）を 1.0.4.0 にします。Steam CE の本体フォルダは変更しないでください。
+4. できたフォルダの `GTAIV.exe` が 1.0.4.0（SHA-256 `9b97e454eb445e6467a70c1867c532e4de328d1dc35b2261ff35f669eb409873`）であることを確認します。このビルダーは、違う場合は適用を止めます。
+
+ダウングレーダーは第三者のツールで、このリポジトリには含まれていません。
+
 ## クイックスタート
 
-1. [Releases](../../releases) から `gta4-1040-jp-builder-v1.0.0.zip` をダウンロードして、好きな場所に展開します。
+0. 上の「インストール先の注意」と「1.0.4.0 の用意」に従って、CE と 1.0.4.0 のフォルダを用意します。
+1. [Releases](../../releases) から `gta4-1040-jp-builder-v1.0.1.zip` をダウンロードして、好きな場所に展開します。
 2. `build_jp_pack.bat` をダブルクリックします。
 3. Steam CE が自動で見つかります。続けて **1.0.4.0 のゲームフォルダ**（`GTAIV.exe` があるフォルダ）を入力します。
 4. `dist\GTAIV-1040-JP\` にパックが生成されます。「今すぐ適用しますか?」に `y` と答えると、バックアップを取ってから 1.0.4.0 フォルダへ入れます。
@@ -52,14 +77,14 @@ PowerShell 版は `powershell -ExecutionPolicy Bypass -File .\build_jp_pack.ps1 
 AI エージェント（Claude Code など）に導入を任せる場合は、[AGENT_GUIDE.md](AGENT_GUIDE.md) を読ませてください。要点:
 
 1. **CE の場所**: `python build_jp_pack.py build` は CE を自動検出します（`--steam` で指定も可）。必要なのは `GTAIV\common\text\japanese.gxt` と `GTAIV\pc\textures\fonts_j.wtd` で、読むだけです。
-2. **1.0.4.0 の場所**: `GTAIV.exe` の SHA-256 が `9b97e454eb445e6467a70c1867c532e4de328d1dc35b2261ff35f669eb409873` のフォルダ。CE 本体フォルダとは別です。
+2. **1.0.4.0 の場所**: GTA IV Downgrader Version 1.7 で作ったフォルダで、`GTAIV.exe` の SHA-256 が `9b97e454eb445e6467a70c1867c532e4de328d1dc35b2261ff35f669eb409873` のフォルダ。CE 本体フォルダとは別です。
 3. **非対話で一発実行**（引数を付ければ入力待ちになりません）:
    ```bat
    python build_jp_pack.py build --steam "<CEフォルダ>" --game "<1.0.4.0フォルダ>" --apply
    python build_jp_pack.py status --game "<1.0.4.0フォルダ>"
    python tools\verify_pack.py dist\GTAIV-1040-JP "<1.0.4.0フォルダ>\_jp1040_backup\common\text\american.gxt"
    ```
-4. **安全ルール**: CE は読み取り専用（適用先に指定すると拒否）／適用前に自動バックアップ／ASI Loader を追加で入れない・同じ `.asi` を `scripts\` などに二重配置しない／生成物を配布しない。
+4. **安全ルール**: `Program Files` 配下のフォルダには書き込まない（利用者にほかの場所への移動を案内する）／CE は読み取り専用（適用先に指定すると拒否）／適用前に自動バックアップ／ASI Loader を追加で入れない・同じ `.asi` を `scripts\` などに二重配置しない／生成物を配布しない。
 5. **確認とロールバック**: ゲームを一度起動後 `status` で `jp_font_1040.log` の「フック 6 箇所 / font4 / 日本語グリフ」が OK か確認。問題があれば `python build_jp_pack.py restore --game "<1.0.4.0フォルダ>"`。
 
 利用者が自分の AI エージェントに貼る指示の例:

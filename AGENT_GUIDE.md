@@ -11,7 +11,8 @@
 3. **バックアップはビルダーに任せる。** `apply` が上書き前の 3 ファイルを `<1.0.4.0>\_jp1040_backup\` に保存します。このフォルダを消さない・編集しない。
 4. **ASI Loader を追加しない。** 1.0.4.0 環境には通常すでに入っています（`xlive.dll` / `dinput8.dll` など）。別の Loader を重ねて入れない。`GTAIV_1040_JapaneseFont.asi` を `scripts\` や `plugins\` にもコピーしない（二重読み込みになります。ビルダーは検出すると止まります）。
 5. **生成物を配布しない。** `dist\` の中身はゲームのデータを含みます。アップロード・コミット・共有をしない。
-6. `GTAIV.exe` や `common\data\fonts.dat`、セーブデータ、レジストリは変更しない（ビルダーも触りません）。
+6. **`Program Files` / `Program Files (x86)` の下には書き込まない。** CE や 1.0.4.0 のフォルダがそこにある場合は作業を止め、`C:\Games\...` や `C:\SteamLibrary\...` など別の場所へのインストール（Steam は「設定 > ストレージ」でライブラリを追加して移動）を利用者に案内する。CE を読むだけならそのままでもかまいません。
+7. `GTAIV.exe` や `common\data\fonts.dat`、セーブデータ、レジストリは変更しない（ビルダーも触りません）。
 
 ## 1. 準備
 
@@ -19,7 +20,7 @@
 python --version            # 3.9 以上。無ければ py -3 --version を試す
 ```
 
-Release の ZIP（`gta4-1040-jp-builder-v1.0.0.zip`）を展開したフォルダで作業します。
+Release の ZIP（`gta4-1040-jp-builder-v1.0.1.zip`）を展開したフォルダで作業します。
 リポジトリを clone した場合は `bin\GTAIV_1040_JapaneseFont.asi` がないので、Release の ZIP から `bin\` を取るか、
 `asi\build_asi.bat` でビルドして `bin\` にコピーします（Visual Studio Build Tools が必要）。
 
@@ -46,8 +47,14 @@ python -c "import sys; sys.path.insert(0,'.'); from jp1040 import steam; print(s
 
 ### 2-2. 1.0.4.0 フォルダ（適用先）
 
+1.0.4.0 は、https://gtaforums.com/topic/976691-gta-iv-downgrader/ のページの
+「THIS IS THE OLD VERSION OF THE IV DOWNGRADER!」の折りたたみの中にある
+**「GTA IV Downgrader Version 1.7 (1.6 GB)」**で作ったものを使います（ページ先頭の新しい版ではありません）。
+まだ無い場合、エージェントはダウングレードを勝手に実行せず、利用者にこのツールで
+Steam CE の**コピー**（`Program Files` 以外の場所）を 1.0.4.0 にしてもらいます。
+
 - 利用者が指定したフォルダ、または `GTAIV.exe` の SHA-256 が上の値と一致するフォルダ。
-- CE のフォルダとは**別**であること。
+- CE のフォルダとは**別**で、`Program Files` / `Program Files (x86)` の下ではないこと。
 - `common\text\american.gxt` が 1.0.4.0 の英語（SHA-256 `1f69fc293daba3be91ccf82e80329887169a2d71befc3cb789c065e4392d6898`）であること。
   すでに日本語パックを適用済みの場合、ビルダーは `_jp1040_backup\` の英語版を自動で使います。
 
