@@ -77,7 +77,7 @@ Steam や Rockstar Games Launcher の整合性チェック・自動更新によ�
 ## クイックスタート
 
 0. 上の「インストール先の注意」と「1.0.4.0 の用意」に従って、CE と 1.0.4.0 のフォルダを用意します。
-1. [Releases](../../releases) から `gta4-1040-jp-builder-v1.0.3.zip` をダウンロードして、好きな場所に展開します。
+1. [Releases](../../releases) から `gta4-1040-jp-builder-v1.0.4.zip` をダウンロードして、好きな場所に展開します。
 2. `build_jp_pack.bat` をダブルクリックします。
 3. Steam CE が自動で見つかります。続けて **1.0.4.0 のゲームフォルダ**（`GTAIV.exe` があるフォルダ）を入力します。
 4. `dist\GTAIV-1040-JP\` にパックが生成されます。「今すぐ適用しますか?」に `y` と答えると、バックアップを取ってから 1.0.4.0 フォルダへ入れます。
@@ -138,6 +138,7 @@ https://github.com/kajibowEdu/gta4-1040-jp-builder の AGENT_GUIDE.md に従っ�
 - 1.0.4.0 英語 `american.gxt` の全キーについて、CE `japanese.gxt` の同じキーの日本語を使います（ASCII の 0x8000 フラグを外し、日本語のグリフ番号はそのまま 2 バイト化）。
 - `~1~` / `~a~` や `~INPUT_*~` などのタグが 1.0.4.0 の英語と一致しない訳は使いません。`~x~` の除去など、機械的な調整だけを行います（`jp1040\convert.py`）。
 - CE に日本語がないキーの一部（約 290 件）は、このプロジェクトで新しく書いた訳（`data\translations.tsv`）で補います。
+- マウスのボタン・ホイールのキー名（12 件、`data\keep_english.tsv`）は、キーアイコンの枠内が 1 バイト文字しか描けないため英語のまま残します（設定画面のキー割り当て表示も英語）。
 - それ以外は 1.0.4.0 の英語のまま表示されます（例：CE で削除された旧ラジオ曲の表示や会話、開発用の文字列）。
 
 生成例（このリポジトリの検証時）: 日本語のエントリ 36,516 件 / 59,801 件。
@@ -173,7 +174,7 @@ copy asi\build\GTAIV_1040_JapaneseFont.asi bin\
 
 - `jp1040\` … GXT 読み書き、変換、Steam 検出、適用・復元
 - `data\glyph_map.tsv` … Unicode → font4 グリフ番号（自作訳に必要な文字だけ）。第三者の文字表は使わず、CE の `fonts_j.wtd` のグリフ画像から独自に求めました（`tools\derive_glyph_map.py`）。
-- `data\translations.tsv` … このプロジェクトで書いた訳 / `data\ce_aliases.tsv` … CE の別キーの訳を使う対応表 / `data\ce_tag_fixes.tsv` … タグだけの修正
+- `data\translations.tsv` … このプロジェクトで書いた訳 / `data\ce_aliases.tsv` … CE の別キーの訳を使う対応表 / `data\ce_tag_fixes.tsv` … タグだけの修正 / `data\keep_english.tsv` … 英語（ASCII）のまま残すキー（キーアイコン内に描かれるマウス系のキー名）
 - `tools\verify_pack.py` … 生成した GXT の構造・エンコード・グリフ・タグの検査
 - `tools\cleanroom_audit.py` … リポジトリ・Git 履歴・ZIP にゲームデータ等が混入していないかの検査
 

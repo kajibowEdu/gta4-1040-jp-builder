@@ -76,6 +76,14 @@ def load_aliases(path: Path = DATA / "ce_aliases.tsv"):
     return out
 
 
+def load_keep_english(path: Path = DATA / "keep_english.tsv"):
+    out = set()
+    for cols in _rows(path):
+        table, key = cols[:2]
+        out.add((table, int(key, 16)))
+    return out
+
+
 # ---------------------------------------------------------------- unit helpers
 def units_to_check_str(units):
     return "".join(chr(u) if u < 0x80 else chr(PUA + u) for u in units)
@@ -219,6 +227,7 @@ def build(en_blob: bytes, ce_ja_blob: bytes, ce_en_blob: bytes | None = None, lo
     translations = load_translations()
     aliases = load_aliases()
     tag_fixes = load_tag_fixes()
+    keep_english = load_keep_english()
 
     en_bits, en_tables = gxt.parse(en_blob)
     if en_bits != 8:
@@ -256,7 +265,7 @@ def build(en_blob: bytes, ce_ja_blob: bytes, ce_en_blob: bytes | None = None, lo
     stats = Counter()
     sources = {}
     out_tables = OrderedDict()
-    unused = set(translations) | set(aliases) | set(tag_fixes)
+    unused = set(translations) | set(aliases) | set(tag_fixes) | keep_english
     for t, rows in en_tables.items():
         out_rows = OrderedDict()
         for k, raw in rows.items():
@@ -273,6 +282,10 @@ def build(en_blob: bytes, ce_ja_blob: bytes, ce_en_blob: bytes | None = None, lo
             if (t, k) in moved:
                 mt, mk = moved[(t, k)]
                 cands.append(("ce-moved", ce_units(ja_tables[mt][mk])))
+            if (t, k) in keep_english:
+                # drawn inside key icons by a 1-byte-only code path: stay ASCII
+                cands = []
+                stats["kept_english"] += 1
             chosen = None
             for name, units in cands:
                 if not has_japanese(units):

@@ -1,0 +1,19 @@
+# 1.0.4.0 keys that are always written in English (the 1.0.4.0 ASCII text),
+# never taken from the CE Japanese file. These are the mouse button / wheel
+# names that 1.0.4.0 draws inside on-screen key icons (~PAD_*~ / ~INPUT_*~
+# bound to the mouse) through a code path that only draws 1-byte characters.
+# Japanese text there shows as broken Latin glyphs, so keep them in ASCII.
+# No game text is stored here, only key references.
+# columns: table<TAB>key<TAB>note
+MAIN	224307FA	mouse
+MAIN	B6C7790E	mouse wheel
+MAIN	B02D78C6	left mouse button
+MAIN	4401A47B	right mouse button
+MAIN	526C4EA1	middle mouse button
+MAIN	53ED26BB	wheel up
+MAIN	9F5F3D5A	wheel down
+MAIN	BE8F1299	mouse button 4
+MAIN	293C67EE	mouse button 5
+MAIN	218E5892	mouse button 6
+MAIN	757A0070	mouse button 7
+MAIN	A793E4A3	mouse button 8
