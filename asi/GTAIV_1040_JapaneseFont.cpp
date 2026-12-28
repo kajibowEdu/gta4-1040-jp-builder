@@ -505,6 +505,47 @@ static float __cdecl Hook_GetMaxWordWidth(const char* text) {
 }
 
 // ============================================================================
+// Hook 6: Font_StrCpyUpper (0x007F1CF0)
+//   char* __cdecl (char* dst, const char* src): copy + uppercase, used by the
+//   pause-map area name (0x004829C9), key names and a few compares. The game
+//   subtracts 0x20 from a-z and from every byte >= 0xE0 (cp1252), or from
+//   a-z / 0xAE..0xCD in Russian mode (byte at 0x010059EC == 'r'). That turns
+//   the 2-byte Japanese lead bytes 0xE0..0xE3 into 0xC0..0xC3 (another glyph,
+//   e.g. the second-to-last kanji of the airport area name). Outside Russian
+//   mode, copy a valid Japanese pair unchanged; everything else is identical.
+// ============================================================================
+static const uint8_t* pFontLanguageCode = nullptr; // 0x010059EC
+
+static char* __cdecl UpperCopyJP(char* dst, const char* src, bool russian) {
+    char* d = dst;
+    const char* s = src;
+    while (*s != '\0') {
+        if (!russian && IsJPCharAt(s)) {
+            d[0] = s[0];
+            d[1] = s[1];
+            d += 2;
+            s += 2;
+            continue;
+        }
+        uint8_t c = static_cast<uint8_t>(*s);
+        bool up;
+        if (russian) {
+            up = (c >= 'a' && c <= 'z') || (c >= 0xAEu && c <= 0xCDu);
+        } else {
+            up = (c >= 'a' && c <= 'z') || (c >= 0xE0u);
+        }
+        *d++ = static_cast<char>(up ? static_cast<uint8_t>(c - 0x20u) : c);
+        ++s;
+    }
+    *d = '\0';
+    return dst;
+}
+
+static char* __cdecl Hook_StrCpyUpper(char* dst, const char* src) {
+    return UpperCopyJP(dst, src, pFontLanguageCode && *pFontLanguageCode == 'r');
+}
+
+// ============================================================================
 // Patching Helpers
 // ============================================================================
 static bool WritePatch(uintptr_t addr, const void* bytes, size_t len) {
@@ -551,13 +592,17 @@ static void InitPlugin() {
     static const uint8_t sigLoadTex2[]  = { 0xE8, 0xAA, 0x98, 0xC3, 0xFF };
     static const uint8_t sigGetStrW[]   = { 0x81, 0xEC, 0x64, 0x08, 0x00, 0x00 };
     static const uint8_t sigGetMaxW[]   = { 0x51, 0x56, 0x8B, 0x74, 0x24, 0x0C };
+    static const uint8_t sigStrUpper[]  = { 0x8B, 0x44, 0x24, 0x04, 0x56, 0x8B, 0x74, 0x24, 0x0C,
+                                            0x80, 0x3E, 0x00, 0x8B, 0xD0, 0x74, 0x40,
+                                            0x80, 0x3D, 0xEC, 0x59, 0x00, 0x01, 0x72 };
 
     if (!CheckBytes(RVA(0x007F23B0), sigSkipWord, sizeof(sigSkipWord)) ||
         !CheckBytes(RVA(0x007F7B55), sigRenderBuf, sizeof(sigRenderBuf)) ||
         !CheckBytes(RVA(0x007F53D1), sigLoadTex1, sizeof(sigLoadTex1)) ||
         !CheckBytes(RVA(0x007F58D1), sigLoadTex2, sizeof(sigLoadTex2)) ||
         !CheckBytes(RVA(0x007F7CF0), sigGetStrW, sizeof(sigGetStrW)) ||
-        !CheckBytes(RVA(0x007F8830), sigGetMaxW, sizeof(sigGetMaxW))) {
+        !CheckBytes(RVA(0x007F8830), sigGetMaxW, sizeof(sigGetMaxW)) ||
+        !CheckBytes(RVA(0x007F1CF0), sigStrUpper, sizeof(sigStrUpper))) {
         Log("ERROR: Signature mismatch! Not GTAIV.exe 1.0.4.0 or already patched. Aborting.");
         return;
     }
@@ -580,6 +625,7 @@ static void InitPlugin() {
     pFontResolutionX  = reinterpret_cast<float*>(RVA(0x00EA22A4));
     pFontBlipWidth    = reinterpret_cast<float*>(RVA(0x010089FC));
     pFontButtonWidths = reinterpret_cast<float*>(RVA(0x01009DF4));
+    pFontLanguageCode = reinterpret_cast<const uint8_t*>(RVA(0x010059EC));
 
     g_addrRenderResumeNormal = RVA(0x007F7B5B);
     g_addrRenderLoopNext     = RVA(0x007F7CAF);
@@ -592,8 +638,9 @@ static void InitPlugin() {
     ok &= MakeJMP(RVA(0x007F23B0), reinterpret_cast<uintptr_t>(&Hook_SkipWord));
     ok &= MakeJMP(RVA(0x007F7CF0), reinterpret_cast<uintptr_t>(&Hook_GetStringWidth));
     ok &= MakeJMP(RVA(0x007F8830), reinterpret_cast<uintptr_t>(&Hook_GetMaxWordWidth));
+    ok &= MakeJMP(RVA(0x007F1CF0), reinterpret_cast<uintptr_t>(&Hook_StrCpyUpper));
 
-    Log("All 6 hooks installed: ok=%d", ok ? 1 : 0);
+    Log("All 7 hooks installed: ok=%d", ok ? 1 : 0);
 }
 
 } // namespace
