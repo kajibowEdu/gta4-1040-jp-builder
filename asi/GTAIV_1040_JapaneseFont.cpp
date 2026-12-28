@@ -580,29 +580,50 @@ static bool CheckBytes(uintptr_t addr, const uint8_t* expected, size_t len) {
     return std::memcmp(reinterpret_cast<const void*>(addr), expected, len) == 0;
 }
 
-static void InitPlugin() {
-    g_logFile = std::fopen("jp_font_1040.log", "w");
-    g_base = reinterpret_cast<uintptr_t>(GetModuleHandleA(nullptr));
-    Log("GTAIV_1040_JapaneseFont initializing... module base = 0x%08X", static_cast<uint32_t>(g_base));
+// A 4-byte absolute address inside the code (an entry of the PE .reloc table).
+// The loader rebases it when GTAIV.exe is not loaded at 0x00400000 (ASLR), so
+// compare it with the rebased value instead of fixed bytes.
+static bool CheckAbs32(uintptr_t addr, uint32_t va) {
+    uint32_t v = 0;
+    std::memcpy(&v, reinterpret_cast<const void*>(addr), 4);
+    return v == static_cast<uint32_t>(RVA(va));
+}
 
-    // Verify GTAIV.exe 1.0.4.0 instruction signatures before patching
+// Verify GTAIV.exe 1.0.4.0 instruction signatures before patching.
+// Checked against the 1.0.4.0 .reloc table: the only relocated bytes inside
+// these ranges are the 4 bytes at 0x007F1D02 (address 0x010059EC).
+static bool VerifySignatures() {
     static const uint8_t sigSkipWord[]  = { 0x8B, 0x44, 0x24, 0x04, 0x85, 0xC0 };
     static const uint8_t sigRenderBuf[] = { 0x8A, 0x06, 0xD9, 0x44, 0x24, 0x10 };
     static const uint8_t sigLoadTex1[]  = { 0xE8, 0xAA, 0x9D, 0xC3, 0xFF };
     static const uint8_t sigLoadTex2[]  = { 0xE8, 0xAA, 0x98, 0xC3, 0xFF };
     static const uint8_t sigGetStrW[]   = { 0x81, 0xEC, 0x64, 0x08, 0x00, 0x00 };
     static const uint8_t sigGetMaxW[]   = { 0x51, 0x56, 0x8B, 0x74, 0x24, 0x0C };
-    static const uint8_t sigStrUpper[]  = { 0x8B, 0x44, 0x24, 0x04, 0x56, 0x8B, 0x74, 0x24, 0x0C,
+    // 0x007F1CF0: mov eax,[esp+4]; push esi; mov esi,[esp+0Ch]; cmp byte [esi],0;
+    //             mov edx,eax; jz +40h; cmp byte [0x010059EC],72h
+    static const uint8_t sigStrUpperA[] = { 0x8B, 0x44, 0x24, 0x04, 0x56, 0x8B, 0x74, 0x24, 0x0C,
                                             0x80, 0x3E, 0x00, 0x8B, 0xD0, 0x74, 0x40,
-                                            0x80, 0x3D, 0xEC, 0x59, 0x00, 0x01, 0x72 };
+                                            0x80, 0x3D };            // +0x00..+0x11
+    static const uint8_t sigStrUpperB[] = { 0x72 };                  // +0x16 (imm8 'r')
 
-    if (!CheckBytes(RVA(0x007F23B0), sigSkipWord, sizeof(sigSkipWord)) ||
-        !CheckBytes(RVA(0x007F7B55), sigRenderBuf, sizeof(sigRenderBuf)) ||
-        !CheckBytes(RVA(0x007F53D1), sigLoadTex1, sizeof(sigLoadTex1)) ||
-        !CheckBytes(RVA(0x007F58D1), sigLoadTex2, sizeof(sigLoadTex2)) ||
-        !CheckBytes(RVA(0x007F7CF0), sigGetStrW, sizeof(sigGetStrW)) ||
-        !CheckBytes(RVA(0x007F8830), sigGetMaxW, sizeof(sigGetMaxW)) ||
-        !CheckBytes(RVA(0x007F1CF0), sigStrUpper, sizeof(sigStrUpper))) {
+    return CheckBytes(RVA(0x007F23B0), sigSkipWord, sizeof(sigSkipWord)) &&
+           CheckBytes(RVA(0x007F7B55), sigRenderBuf, sizeof(sigRenderBuf)) &&
+           CheckBytes(RVA(0x007F53D1), sigLoadTex1, sizeof(sigLoadTex1)) &&
+           CheckBytes(RVA(0x007F58D1), sigLoadTex2, sizeof(sigLoadTex2)) &&
+           CheckBytes(RVA(0x007F7CF0), sigGetStrW, sizeof(sigGetStrW)) &&
+           CheckBytes(RVA(0x007F8830), sigGetMaxW, sizeof(sigGetMaxW)) &&
+           CheckBytes(RVA(0x007F1CF0), sigStrUpperA, sizeof(sigStrUpperA)) &&
+           CheckAbs32(RVA(0x007F1D02), 0x010059ECu) &&             // +0x12 (relocated)
+           CheckBytes(RVA(0x007F1D06), sigStrUpperB, sizeof(sigStrUpperB));
+}
+// END_SIGNATURES
+
+static void InitPlugin() {
+    g_logFile = std::fopen("jp_font_1040.log", "w");
+    g_base = reinterpret_cast<uintptr_t>(GetModuleHandleA(nullptr));
+    Log("GTAIV_1040_JapaneseFont initializing... module base = 0x%08X", static_cast<uint32_t>(g_base));
+
+    if (!VerifySignatures()) {
         Log("ERROR: Signature mismatch! Not GTAIV.exe 1.0.4.0 or already patched. Aborting.");
         return;
     }
