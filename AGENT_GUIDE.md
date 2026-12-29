@@ -22,7 +22,7 @@
 python --version            # 3.9 以上。無ければ py -3 --version を試す
 ```
 
-Release の ZIP（`gta4-1040-jp-builder-v1.0.6.zip`）を展開したフォルダで作業します。
+Release の ZIP（`gta4-1040-jp-builder-v1.0.7.zip`）を展開したフォルダで作業します。
 リポジトリを clone した場合は `bin\GTAIV_1040_JapaneseFont.asi` がないので、Release の ZIP から `bin\` を取るか、
 `asi\build_asi.bat` でビルドして `bin\` にコピーします（Visual Studio Build Tools が必要）。
 

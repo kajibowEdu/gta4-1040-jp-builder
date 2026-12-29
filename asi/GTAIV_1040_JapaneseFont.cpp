@@ -185,14 +185,25 @@ static float GetJPCharacterSizeNormal() {
     return ((kJpAdvanceWidth + extra) / (*pFontResolutionX) + fEdgeSize2) * fScaleX;
 }
 
-// Right-aligned text (RenderIndex details +0x10 == 2, see ProcessString 0x007F89C1/0x007F89E3).
-// ProcessString starts a right-aligned line with offset (x - wrapLeft), so only (wrapRight - x)
-// is usable; for phone soft keys that is about one word. Treat a Japanese run as a single
-// word there so labels such as "切る" / "戻る" are not split across lines.
-static inline bool IsCurrentRightAligned() {
-    int idx = fnFontGetRenderIndex();
-    const uint8_t* det = pFontDetails + idx * kFontDetailStride;
-    return *reinterpret_cast<const uint32_t*>(det + 0x10) == 2u;
+// Short Japanese runs are one word (any alignment).
+// ProcessString starts the first line with offset (x - wrapLeft) for alignments 1/2/3
+// (0x007F89C1..0x007F8A48), so only (wrapRight - x) is usable on that line. The phone soft
+// keys are drawn left-aligned at x = right edge - string width, which leaves room for exactly
+// the whole label; when every Japanese char is its own word, the 2nd char wraps to wrapLeft
+// ("戻" + "る" at the far left). A run of at most kJpShortRunMax Japanese chars (ended by a
+// space, '~', NUL or any non-Japanese byte) is therefore one word, like an English word.
+// Such a run always fits a normal line, so long text still wraps per char with kinsoku.
+// Hook_SkipWord and Hook_GetStringWidth(!getAll) must use exactly this same rule.
+static constexpr uint32_t kJpShortRunMax = 6u;
+
+// Number of consecutive Japanese chars at p, counting at most kJpShortRunMax + 1.
+static inline uint32_t CountJPRun(const char* p) {
+    uint32_t n = 0;
+    while (n <= kJpShortRunMax && IsJPCharAt(p)) {
+        ++n;
+        p += 2;
+    }
+    return n;
 }
 
 static float GetJPCharacterSizeDrawing(bool useExtra) {
@@ -330,7 +341,6 @@ static const char* __cdecl Hook_SkipWord(const char* str) {
     if (!str) return nullptr;
     const char* begin = str;
     const char* cur   = str;
-    const bool rightAligned = IsCurrentRightAligned();
 
     while (true) {
         uint8_t c = static_cast<uint8_t>(*cur);
@@ -338,11 +348,11 @@ static const char* __cdecl Hook_SkipWord(const char* str) {
             break;
         }
         if (IsJPCharAt(cur)) {
-            if (rightAligned) {
-                cur += 2;   // whole run up to space / '~' / NUL is one word
-                continue;
-            }
             if (cur == begin) {
+                uint32_t run = CountJPRun(cur);
+                if (run <= kJpShortRunMax) {
+                    return cur + run * 2;   // short run (incl. its kinsoku) is one word
+                }
                 cur += 2;
             }
             break;
@@ -372,8 +382,6 @@ static float __cdecl Hook_GetStringWidth(const char* str, bool getAll) {
     int renderIdx = fnFontGetRenderIndex();
     const uint8_t* det = pFontDetails + renderIdx * kFontDetailStride;
     float blipScaleX = *reinterpret_cast<const float*>(det + 0x0C);
-    // Same rule as Hook_SkipWord: right-aligned => Japanese run is one word
-    const bool jpRunIsWord = !getAll && (*reinterpret_cast<const uint32_t*>(det + 0x10) == 2u);
 
     while (true) {
         uint8_t c = static_cast<uint8_t>(*str);
@@ -442,13 +450,19 @@ static float __cdecl Hook_GetStringWidth(const char* str, bool getAll) {
         }
 
         if (IsJPCharAt(str)) {
-            if (jpRunIsWord) {
-                currentWidth += GetJPCharacterSizeNormal();
-                hadChar = true;
-                str += 2;
-                continue;
-            }
             if (hadChar && !getAll) break;
+            if (!getAll) {
+                // Same rule as Hook_SkipWord: a short Japanese run is one word
+                uint32_t run = CountJPRun(str);
+                if (run <= kJpShortRunMax) {
+                    for (uint32_t i = 0; i < run; ++i) {
+                        currentWidth += GetJPCharacterSizeNormal();
+                    }
+                    hadChar = true;
+                    str += run * 2;
+                    break;
+                }
+            }
             currentWidth += GetJPCharacterSizeNormal();
             hadChar = true;
             str += 2;
@@ -465,7 +479,7 @@ static float __cdecl Hook_GetStringWidth(const char* str, bool getAll) {
         hadChar = true;
         ++str;
 
-        if (!getAll && !jpRunIsWord && IsJPKinsokuAt(str)) {
+        if (!getAll && IsJPKinsokuAt(str)) {
             while (IsJPKinsokuAt(str)) {
                 currentWidth += GetJPCharacterSizeNormal();
                 str += 2;
