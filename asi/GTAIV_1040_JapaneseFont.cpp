@@ -157,6 +157,28 @@ static inline bool IsJPKinsokuAt(const char* p) {
         case 0x009Eu: // 」
         case 0x00A0u: // 』
         case 0x0947u: // ～
+        // small kana and the long vowel mark (codes from data/glyph_map.tsv;
+        // ぃ ゎ ヮ have no glyph in font4)
+        case 0x00A1u: // ぁ
+        case 0x00A4u: // ぅ
+        case 0x00A6u: // ぇ
+        case 0x00A8u: // ぉ
+        case 0x00C1u: // っ
+        case 0x00E1u: // ゃ
+        case 0x00E3u: // ゅ
+        case 0x00E5u: // ょ
+        case 0x00EFu: // ァ
+        case 0x00F1u: // ィ
+        case 0x00F3u: // ゥ
+        case 0x00F5u: // ェ
+        case 0x00F7u: // ォ
+        case 0x0110u: // ッ
+        case 0x0130u: // ャ
+        case 0x0132u: // ュ
+        case 0x0134u: // ョ
+        case 0x013Eu: // ヵ
+        case 0x013Fu: // ヶ
+        case 0x0141u: // ー
             return true;
         default:
             return false;
@@ -190,20 +212,99 @@ static float GetJPCharacterSizeNormal() {
 // (0x007F89C1..0x007F8A48), so only (wrapRight - x) is usable on that line. The phone soft
 // keys are drawn left-aligned at x = right edge - string width, which leaves room for exactly
 // the whole label; when every Japanese char is its own word, the 2nd char wraps to wrapLeft
-// ("戻" + "る" at the far left). A run of at most kJpShortRunMax Japanese chars (ended by a
-// space, '~', NUL or any non-Japanese byte) is therefore one word, like an English word.
-// Such a run always fits a normal line, so long text still wraps per char with kinsoku.
-// Hook_SkipWord and Hook_GetStringWidth(!getAll) must use exactly this same rule.
+// ("戻" + "る" at the far left).
+//
+// Rules (Hook_SkipWord and Hook_GetStringWidth(!getAll) both use JPWordChars()):
+//  (A) Only at the real start of a Japanese run: a run of at most kJpShortRunMax chars
+//      (ended by a space, '~', NUL or any non-Japanese byte) is one word, like an English
+//      word. Inside a longer run we are never at a run start, so its last 6 chars do not
+//      become one word (v1.0.7 counted from the current position: "フ" + "ァウスティン").
+//  (B) A whole text that is a single Japanese run of at most kJpLabelMax chars (optionally
+//      after leading ~tokens~), e.g. a contact name "ファウスティン" / "リトル・ジェイコブ",
+//      is one word. Only the text start qualifies, so the end of a subtitle is unaffected.
+//  Otherwise Japanese wraps per char with kinsoku, as before.
+//
+// Memory safety: the only callers of SkipWord / GetStringWidth are ProcessString
+// (0x007F88F0, hooked at entry) and GetMaxWordWidth (0x007F8830, hooked). Both record the
+// text range [g_textStart, g_textEnd] before walking it. We look back at p[-2] / p[-1] only
+// when g_textStart + 2 <= p <= g_textEnd, i.e. inside that NUL-terminated text. Outside it
+// (e.g. ProcessString's own stack buffer after a line break) we read nothing behind p and use
+// g_midRunPtr, the last pointer SkipWord returned inside a Japanese run.
 static constexpr uint32_t kJpShortRunMax = 6u;
+static constexpr uint32_t kJpLabelMax    = 10u;
 
-// Number of consecutive Japanese chars at p, counting at most kJpShortRunMax + 1.
-static inline uint32_t CountJPRun(const char* p) {
+static const char* g_textStart  = nullptr;  // text being walked by ProcessString / GetMaxWordWidth
+static const char* g_textEnd    = nullptr;  // its terminating NUL
+static const char* g_labelStart = nullptr;  // g_textStart after leading ~tokens~
+static const char* g_midRunPtr  = nullptr;  // last SkipWord result that is inside a JP run
+
+static void __cdecl OnTextStart(const char* s) {
+    g_textStart = s;
+    g_textEnd = s;
+    g_labelStart = s;
+    if (!s) return;
+    const char* e = s;
+    while (*e != '\0') ++e;
+    g_textEnd = e;
+    const char* q = s;
+    while (*q == '~') {                       // skip leading ~tokens~ (forward reads only)
+        ++q;
+        while (*q != '\0' && *q != '~') ++q;
+        if (*q != '~') return;                // unterminated token: no label start
+        ++q;
+    }
+    g_labelStart = q;
+}
+
+// True when p is inside a Japanese run (the char before p is Japanese).
+static inline bool IsInsideJPRun(const char* p) {
+    if (g_textStart && p >= g_textStart + 2 && p <= g_textEnd) {
+        // Lead bytes (0xC0..0xE3) and trail bytes (0x80..0xBF) do not overlap, so a trail
+        // byte at p[-1] preceded by a lead byte is always one whole Japanese char.
+        return IsJPLead(static_cast<uint8_t>(p[-2])) && IsJPTrail(static_cast<uint8_t>(p[-1]));
+    }
+    if (g_textStart && p >= g_textStart && p <= g_textEnd) {
+        return false;                         // first char of the known text
+    }
+    return p == g_midRunPtr;
+}
+
+// Number of consecutive Japanese chars at p, counting at most limit + 1.
+static inline uint32_t CountJPRun(const char* p, uint32_t limit) {
     uint32_t n = 0;
-    while (n <= kJpShortRunMax && IsJPCharAt(p)) {
+    while (n <= limit && IsJPCharAt(p)) {
         ++n;
         p += 2;
     }
     return n;
+}
+
+// p points at a Japanese char that starts a word. Returns how many Japanese chars form one
+// word under rules (A)/(B), or 0 to wrap per char (with kinsoku).
+static uint32_t JPWordChars(const char* p) {
+    if (IsInsideJPRun(p)) return 0;
+    if (p == g_labelStart) {
+        uint32_t n = CountJPRun(p, kJpLabelMax);
+        if (n <= kJpLabelMax && p[n * 2] == '\0') return n;      // (B) whole short label
+    }
+    uint32_t run = CountJPRun(p, kJpShortRunMax);
+    return (run <= kJpShortRunMax) ? run : 0u;                    // (A) short run
+}
+
+// Hook 8 (entry of CFont::ProcessString 0x007F88F0): record the text, then run the
+// replaced "sub esp, 588h" and continue at 0x007F88F6. The text is the 3rd argument
+// ([esp+0Ch] at entry). eax/ecx/edx are not inputs (eax is loaded at +6, ecx/edx later).
+static uintptr_t g_addrProcessStringResume = 0; // 0x007F88F6
+
+__declspec(naked) static void Naked_ProcessString_Entry() {
+    __asm {
+        mov eax, dword ptr [esp + 0x0C]
+        push eax
+        call OnTextStart
+        add esp, 4
+        sub esp, 0x588
+        jmp dword ptr [g_addrProcessStringResume]
+    }
 }
 
 static float GetJPCharacterSizeDrawing(bool useExtra) {
@@ -349,9 +450,9 @@ static const char* __cdecl Hook_SkipWord(const char* str) {
         }
         if (IsJPCharAt(cur)) {
             if (cur == begin) {
-                uint32_t run = CountJPRun(cur);
-                if (run <= kJpShortRunMax) {
-                    return cur + run * 2;   // short run (incl. its kinsoku) is one word
+                uint32_t words = JPWordChars(cur);
+                if (words != 0) {
+                    return cur + words * 2;   // whole short run / label is one word
                 }
                 cur += 2;
             }
@@ -364,6 +465,11 @@ static const char* __cdecl Hook_SkipWord(const char* str) {
     if (cur > begin) {
         while (IsJPKinsokuAt(cur)) {
             cur += 2;
+        }
+        // Remember that the next word starts inside a Japanese run (pointer only, no read)
+        if (cur - begin >= 2 && IsJPCharAt(cur) &&
+            IsJPLead(static_cast<uint8_t>(cur[-2])) && IsJPTrail(static_cast<uint8_t>(cur[-1]))) {
+            g_midRunPtr = cur;
         }
     }
     return cur;
@@ -452,14 +558,14 @@ static float __cdecl Hook_GetStringWidth(const char* str, bool getAll) {
         if (IsJPCharAt(str)) {
             if (hadChar && !getAll) break;
             if (!getAll) {
-                // Same rule as Hook_SkipWord: a short Japanese run is one word
-                uint32_t run = CountJPRun(str);
-                if (run <= kJpShortRunMax) {
-                    for (uint32_t i = 0; i < run; ++i) {
+                // Same rule as Hook_SkipWord (JPWordChars)
+                uint32_t words = JPWordChars(str);
+                if (words != 0) {
+                    for (uint32_t i = 0; i < words; ++i) {
                         currentWidth += GetJPCharacterSizeNormal();
                     }
                     hadChar = true;
-                    str += run * 2;
+                    str += words * 2;
                     break;
                 }
             }
@@ -496,6 +602,7 @@ static float __cdecl Hook_GetStringWidth(const char* str, bool getAll) {
 // ============================================================================
 static float __cdecl Hook_GetMaxWordWidth(const char* text) {
     if (!text) return 0.0f;
+    OnTextStart(text);
     float maxWordWidth = 0.0f;
 
     while (*text != '\0') {
@@ -605,7 +712,8 @@ static bool CheckAbs32(uintptr_t addr, uint32_t va) {
 
 // Verify GTAIV.exe 1.0.4.0 instruction signatures before patching.
 // Checked against the 1.0.4.0 .reloc table: the only relocated bytes inside
-// these ranges are the 4 bytes at 0x007F1D02 (address 0x010059EC).
+// these ranges are the 4 bytes at 0x007F1D02 (address 0x010059EC). The next
+// relocation after 0x007F88F0 is at 0x007F88F7, past the 6 patched bytes.
 static bool VerifySignatures() {
     static const uint8_t sigSkipWord[]  = { 0x8B, 0x44, 0x24, 0x04, 0x85, 0xC0 };
     static const uint8_t sigRenderBuf[] = { 0x8A, 0x06, 0xD9, 0x44, 0x24, 0x10 };
@@ -619,6 +727,8 @@ static bool VerifySignatures() {
                                             0x80, 0x3E, 0x00, 0x8B, 0xD0, 0x74, 0x40,
                                             0x80, 0x3D };            // +0x00..+0x11
     static const uint8_t sigStrUpperB[] = { 0x72 };                  // +0x16 (imm8 'r')
+    // 0x007F88F0 (ProcessString): sub esp, 588h; mov eax, [...]
+    static const uint8_t sigProcStr[]   = { 0x81, 0xEC, 0x88, 0x05, 0x00, 0x00, 0xA1 };
 
     return CheckBytes(RVA(0x007F23B0), sigSkipWord, sizeof(sigSkipWord)) &&
            CheckBytes(RVA(0x007F7B55), sigRenderBuf, sizeof(sigRenderBuf)) &&
@@ -628,7 +738,8 @@ static bool VerifySignatures() {
            CheckBytes(RVA(0x007F8830), sigGetMaxW, sizeof(sigGetMaxW)) &&
            CheckBytes(RVA(0x007F1CF0), sigStrUpperA, sizeof(sigStrUpperA)) &&
            CheckAbs32(RVA(0x007F1D02), 0x010059ECu) &&             // +0x12 (relocated)
-           CheckBytes(RVA(0x007F1D06), sigStrUpperB, sizeof(sigStrUpperB));
+           CheckBytes(RVA(0x007F1D06), sigStrUpperB, sizeof(sigStrUpperB)) &&
+           CheckBytes(RVA(0x007F88F0), sigProcStr, sizeof(sigProcStr));
 }
 // END_SIGNATURES
 
@@ -664,6 +775,7 @@ static void InitPlugin() {
 
     g_addrRenderResumeNormal = RVA(0x007F7B5B);
     g_addrRenderLoopNext     = RVA(0x007F7CAF);
+    g_addrProcessStringResume = RVA(0x007F88F6);
 
     // Install hooks
     bool ok = true;
@@ -674,8 +786,9 @@ static void InitPlugin() {
     ok &= MakeJMP(RVA(0x007F7CF0), reinterpret_cast<uintptr_t>(&Hook_GetStringWidth));
     ok &= MakeJMP(RVA(0x007F8830), reinterpret_cast<uintptr_t>(&Hook_GetMaxWordWidth));
     ok &= MakeJMP(RVA(0x007F1CF0), reinterpret_cast<uintptr_t>(&Hook_StrCpyUpper));
+    ok &= MakeJMP(RVA(0x007F88F0), reinterpret_cast<uintptr_t>(&Naked_ProcessString_Entry), 1);
 
-    Log("All 7 hooks installed: ok=%d", ok ? 1 : 0);
+    Log("All 8 hooks installed: ok=%d", ok ? 1 : 0);
 }
 
 } // namespace

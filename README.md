@@ -77,7 +77,7 @@ Steam や Rockstar Games Launcher の整合性チェック・自動更新によ�
 ## クイックスタート
 
 0. 上の「インストール先の注意」と「1.0.4.0 の用意」に従って、CE と 1.0.4.0 のフォルダを用意します。
-1. [Releases](../../releases) から `gta4-1040-jp-builder-v1.0.7.zip` をダウンロードして、好きな場所に展開します。
+1. [Releases](../../releases) から `gta4-1040-jp-builder-v1.0.8.zip` をダウンロードして、好きな場所に展開します。
 2. `build_jp_pack.bat` をダブルクリックします。
 3. Steam CE が自動で見つかります。続けて **1.0.4.0 のゲームフォルダ**（`GTAIV.exe` があるフォルダ）を入力します。
 4. `dist\GTAIV-1040-JP\` にパックが生成されます。「今すぐ適用しますか?」に `y` と答えると、バックアップを取ってから 1.0.4.0 フォルダへ入れます。
@@ -108,7 +108,7 @@ AI エージェント（Claude Code など）に導入を任せる場合は、[A
    python tools\verify_pack.py dist\GTAIV-1040-JP "<1.0.4.0フォルダ>\_jp1040_backup\common\text\american.gxt"
    ```
 4. **安全ルール**: `Program Files` 配下のフォルダには書き込まない（利用者にほかの場所への移動を案内する）／CE は読み取り専用（適用先に指定すると拒否）／適用前に自動バックアップ／ASI Loader を追加で入れない・同じ `.asi` を `scripts\` などに二重配置しない／生成物を配布しない／Defender はオフにせず 1.0.4.0 フォルダだけ除外。
-5. **確認とロールバック**: ゲームは 1.0.4.0 フォルダの `GTAIV.exe` から直接起動（Steam 経由は不可）。一度起動後 `status` で `jp_font_1040.log` の「フック 7 箇所 / font4 / 日本語グリフ」が OK か確認。問題があれば `python build_jp_pack.py restore --game "<1.0.4.0フォルダ>"`。
+5. **確認とロールバック**: ゲームは 1.0.4.0 フォルダの `GTAIV.exe` から直接起動（Steam 経由は不可）。一度起動後 `status` で `jp_font_1040.log` の「フック 8 箇所 / font4 / 日本語グリフ」が OK か確認。問題があれば `python build_jp_pack.py restore --game "<1.0.4.0フォルダ>"`。
 
 利用者が自分の AI エージェントに貼る指示の例:
 

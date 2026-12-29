@@ -159,7 +159,7 @@ def check_log(game: Path, log=print):
         return None
     text = p.read_text(encoding="ascii", errors="replace")
     checks = {
-        "フック 7 箇所": "All 7 hooks installed: ok=1" in text,
+        "フック 8 箇所": "All 8 hooks installed: ok=1" in text,
         "font4 の読み込み": "Captured font4 texture" in text,
         "日本語グリフの描画": "First JP glyph drawn" in text,
     }

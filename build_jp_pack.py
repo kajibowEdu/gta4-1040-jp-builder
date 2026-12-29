@@ -28,7 +28,7 @@ sys.path.insert(0, str(HERE))
 
 from jp1040 import convert, gxt, install, steam, wtd  # noqa: E402
 
-VERSION = "1.0.7"
+VERSION = "1.0.8"
 ASI_NAME = "GTAIV_1040_JapaneseFont.asi"
 PACK_NAME = "GTAIV-1040-JP"
 

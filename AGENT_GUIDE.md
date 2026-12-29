@@ -22,7 +22,7 @@
 python --version            # 3.9 以上。無ければ py -3 --version を試す
 ```
 
-Release の ZIP（`gta4-1040-jp-builder-v1.0.7.zip`）を展開したフォルダで作業します。
+Release の ZIP（`gta4-1040-jp-builder-v1.0.8.zip`）を展開したフォルダで作業します。
 リポジトリを clone した場合は `bin\GTAIV_1040_JapaneseFont.asi` がないので、Release の ZIP から `bin\` を取るか、
 `asi\build_asi.bat` でビルドして `bin\` にコピーします（Visual Studio Build Tools が必要）。
 
@@ -102,7 +102,7 @@ ASI は起動時に `<1.0.4.0フォルダ>\jp_font_1040.log` を書きます。`
 
 | ログの文字列 | 意味 |
 |---|---|
-| `All 7 hooks installed: ok=1` | 1.0.4.0 の 7 箇所へのフックに成功 |
+| `All 8 hooks installed: ok=1` | 1.0.4.0 の 8 箇所へのフックに成功 |
 | `Captured font4 texture` | 日本語フォント（font4）を読み込めた |
 | `First JP glyph drawn!` | 日本語の文字を実際に描画した |
 
